@@ -42,6 +42,13 @@ const MODES: { value: Mode; label: string }[] = [
 ];
 const PIED: [string, string][] = [
   ['/retraites/', 'Retraites'],
+  ['/niches-fiscales/', 'Niches fiscales'],
+  ['/europe/', 'France et Union européenne'],
+  ['/aide/', 'Aide à l’étranger'],
+  ['/aide/detaille/', 'Aide par pays (détaillé)'],
+  ['/marches/', 'Marchés publics'],
+  ['/marches/detaille/', 'Marchés publics : tableau détaillé'],
+  ['/prix/', 'Prix unitaires'],
   ['/ou-vont-mes-impots/', 'Où vont mes impôts ?'],
   ['/dette-publique/', 'Dette publique'],
   ['/a-quoi-sert-la-tva/', 'À quoi sert la TVA ?'],
