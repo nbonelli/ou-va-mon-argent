@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { BASE_PATH, SITE_URL } from '../site.config.mjs';
-import { ROUTES, NOT_FOUND, indexable, faqJsonLd } from '../src/routes.ts';
+import { ROUTES, NOT_FOUND, indexable } from '../src/routes.ts';
 import { problemesDeH1 } from '../src/lib/h1Uniques.ts';
 import nichesData from '../src/data/niches.json' with { type: 'json' };
 import prelevementsData from '../src/data/prelevements.json' with { type: 'json' };
@@ -128,18 +128,9 @@ const fichierDe = (r) => (r === NOT_FOUND ? '404.html' : path.join(r.path.slice(
 // Feuille de style intégrée dans chaque page (environ 10 Ko compressés) : pas de requête qui bloque le premier affichage.
 const enLigne = (html) => html.replace(/<link rel="stylesheet"[^>]*href="([^"]+\.css)"[^>]*>/, (_m, href) =>
   `<style>${fs.readFileSync(path.join(dist, href.slice(BASE_PATH.length))).toString().replace(/<\/style/gi, '<\\/style')}</style>`);
-for (const { r, html, md, faq, faqVisible } of pages) {
+for (const { r, html, md } of pages) {
   let finalHtml = html;
-  if ((r.page === 'questions' || faqVisible) && faq?.length) {
-    finalHtml = finalHtml.replace(
-      /(<script id="ld-json" type="application\/ld\+json">)([\s\S]*?)(<\/script>)/,
-      (_m, open, raw, close) => {
-        const arr = JSON.parse(raw);
-        arr.push(faqJsonLd(faq));
-        return open + JSON.stringify(arr) + close;
-      },
-    );
-  }
+  // Pas de JSON-LD FAQPage : Google n'affiche plus ce résultat enrichi depuis mai 2026. La FAQ reste visible dans la page.
   write(fichierDe(r), enLigne(finalHtml));
   if (r !== NOT_FOUND) write(path.join(r.path.slice(1), 'index.md'), `<!-- ${abs(r.path)} -->\n${md}\n\nSource : ${abs(r.canonical ?? r.path)}\n`);
 }
@@ -159,15 +150,15 @@ write('llms.txt', `# Où va mon argent
 Règles de lecture : les montants d’aide sont en dollars US courants (OCDE) ; une offre unique n’est pas une preuve d’irrégularité ; la répartition du simulateur est une convention de prorata (aucun impôt n’est affecté à une dépense précise) ; la TVA du simulateur est une estimation à partir de la consommation moyenne des ménages (Insee 2025).
 
 ## Pages
-${idx.filter((p) => ['accueil', 'guide', 'dette', 'tva', 'recap', 'niches', 'retraites', 'deputes', 'eurodeputes', 'aide', 'marches', 'prix', 'argent', 'europe'].includes(p.r.page)).map((p) => `- [${titre(p)}](${abs(p.r.path)}index.md) : ${p.r.description}`).join('\n')}
+${idx.filter((p) => ['accueil', 'guide', 'dette', 'tva', 'recap', 'niches', 'retraites', 'deputes', 'eurodeputes', 'aide', 'marches', 'prix', 'argent', 'europe'].includes(p.r.page)).map((p) => `- [${titre(p)}](${abs(p.r.path)}) : ${p.r.description}`).join('\n')}
 
 ## Méthode, questions et données
-${idx.filter((p) => ['methode', 'questions', 'donnees'].includes(p.r.page)).map((p) => `- [${titre(p)}](${abs(p.r.path)}index.md) : ${p.r.description}`).join('\n')}
+${idx.filter((p) => ['methode', 'questions', 'donnees'].includes(p.r.page)).map((p) => `- [${titre(p)}](${abs(p.r.path)}) : ${p.r.description}`).join('\n')}
 - [Tout le texte du site](${abs('/llms-full.txt')})
 - [Code source et scripts](https://github.com/BonelliNathan/ou-va-mon-argent)
 
 ## Optional
-${idx.filter((p) => ['accessibilite', 'facile'].includes(p.r.page)).map((p) => `- [${titre(p)}](${abs(p.r.path)}index.md) : ${p.r.description}`).join('\n')}
+${idx.filter((p) => ['accessibilite', 'facile'].includes(p.r.page)).map((p) => `- [${titre(p)}](${abs(p.r.path)}) : ${p.r.description}`).join('\n')}
 `);
 write('llms-full.txt', `# Où va mon argent : texte complet\n\n> Toutes les pages indexables du site, en Markdown. Générées le ${today} depuis le HTML pré-rendu.\n\n${idx.map((p) => `---\n\nAdresse : ${abs(p.r.path)}\n\n${p.md}`).join('\n\n')}\n`);
 
