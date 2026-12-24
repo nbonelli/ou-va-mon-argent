@@ -35,7 +35,9 @@ const DETTE_MD = fmtFr(recap.dette.md).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const DETTE_PIB = fmtFr(recap.dette.pct_pib);
 const SEP_MILLIERS = (s: string) => s.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const DEPENSE_PUBLIQUE_MD = SEP_MILLIERS(String(Math.round(faqChiffres.depense_publique.total_md)));
-const DEPENSE_PUBLIQUE_ANNEE = faqChiffres.depense_publique.annee;
+const { depense_publique: dp, etat, deputes: dep } = faqChiffres;
+const fmtInt = (n: number) => SEP_MILLIERS(String(Math.round(n)));
+const fmtEur = (n: number) => SEP_MILLIERS(fmtFr(n));
 const DETTE_PAR_HABITANT = SEP_MILLIERS(String(faqChiffres.dette.par_habitant_eur));
 const TVA_PO_MD = fmtFr(Math.round(faqChiffres.prelevements.tva_md));
 const TVA_PO_PCT = fmtFr(Math.round(faqChiffres.prelevements.pct_tva));
@@ -52,8 +54,8 @@ export const ROUTES: RouteDef[] = [
     title: `Budget et dette de la France : combien ? · ${SITE}`,
     description: `Combien l’État reçoit, dépense et doit : prélèvements obligatoires (${PO_PIB} % du PIB), dette (${DETTE_MD} Md€, ${DETTE_PIB} % du PIB) et intérêts, avec les sources.` },
   { path: '/ou-vont-mes-impots/', page: 'guide', mode: 'simple', data: ['simulateur.json'],
-    title: `Où vont mes impôts, à quoi servent-ils ? · ${SITE}`,
-    description: `À quoi servent mes impôts ? Où vont les ${DEPENSE_PUBLIQUE_MD} Md€ de dépense publique de ${DEPENSE_PUBLIQUE_ANNEE} : protection sociale, santé, école, défense. Chiffres sourcés.` },
+    title: `Où vont mes impôts en ${etat.annee} ? Le détail · ${SITE}`,
+    description: `À quoi servent mes impôts ? Dépense publique ${dp.annee} (${DEPENSE_PUBLIQUE_MD} Md€) : ${Math.round(dp.pct_protection_sociale)} % social, ${Math.round(dp.pct_sante)} % santé, ${Math.round(dp.pct_enseignement)} % école. Budget État ${etat.annee} : ${fmtFr(etat.deficit_a_financer_md)} Md€ de déficit.` },
   { path: '/dette-publique/', page: 'dette', mode: 'simple', data: [],
     title: `À combien s’élève la dette de la France ? · ${SITE}`,
     description: `La dette publique de la France atteint ${DETTE_MD} Md€ (${DETTE_PIB} % du PIB), soit ${DETTE_PAR_HABITANT} € par habitant. Qui la détient, combien coûtent les intérêts : chiffres officiels.` },
@@ -67,8 +69,8 @@ export const ROUTES: RouteDef[] = [
     title: `Combien coûtent les retraites en France ? · ${SITE}`,
     description: `Les retraites ont coûté ${RETRAITES_MD} Md€ en ${retraites.poids.annee} (COR). Qui les paie, quel déficit, combien de cotisants par retraité, et un simulateur pour tester.` },
   { path: '/deputes/', page: 'deputes', mode: 'simple', og: 'og/deputes.png', data: ['simulateur.json'],
-    title: `Salaire d’un député français : combien ? · ${SITE}`,
-    description: `Salaire d’un député français : indemnité brute et nette par mois en ${ANNEE_NICHES}, frais de mandat, collaborateurs, votes et présence. Source : Assemblée nationale.` },
+    title: `Salaire d’un député ${dep.annee} : ${fmtInt(dep.brut_mensuel)} € brut · ${SITE}`,
+    description: `Salaire d’un député français en ${dep.annee} : ${fmtEur(dep.brut_mensuel)} € brut (${fmtEur(dep.net_mensuel)} € net/mois), ${fmtInt(dep.dfp_mensuelle_metropole)} € de frais et ${fmtInt(dep.credit_collaborateurs_mensuel)} € de collaborateurs. Source : Assemblée nationale.` },
   { path: '/eurodeputes/', page: 'eurodeputes', mode: 'simple', og: 'og/eurodeputes.png', data: [],
     title: `Combien gagne un eurodéputé français ? · ${SITE}`,
     description: 'Combien touche un eurodéputé français : salaire, frais et moyens, groupes des élus, votes par appel nominal et présence. Sources : Parlement européen et HATVP.' },
