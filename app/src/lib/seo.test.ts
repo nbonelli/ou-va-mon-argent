@@ -19,18 +19,20 @@ const PAGES_PEU_LIEES = [
 ];
 
 describe('titres et descriptions SEO', () => {
-  it('cible « salaire d’un député français » sur /deputes/', () => {
+  it('cible « salaire d’un député » avec les montants officiels 2026 sur /deputes/', () => {
     const r = route('/deputes/');
-    assert.match(r.title, /^Salaire d’un député français/);
-    assert.match(r.description, /Salaire d’un député français/);
-    assert.match(r.description, /indemnité brute et nette/);
+    assert.match(r.title, /^Salaire d’un député 2026 : 7 637 € brut/);
+    assert.match(r.description, /^Salaire d’un député français en 2026 : 7 637,39 € brut \(5 953,34 € net\/mois\)/);
+    assert.match(r.description, /7 238 € de frais/);
+    assert.match(r.description, /11 463 € de collaborateurs/);
   });
 
-  it('répond à « où vont mes impôts » et « à quoi servent mes impôts » sur /ou-vont-mes-impots/', () => {
+  it('répond à « où vont mes impôts » avec les parts publiques et le déficit 2026 sur /ou-vont-mes-impots/', () => {
     const r = route('/ou-vont-mes-impots/');
-    assert.match(r.title, /Où vont mes impôts/);
-    assert.match(r.title, /à quoi servent-ils/);
+    assert.match(r.title, /^Où vont mes impôts en 2026 \?/);
     assert.match(r.description, /^À quoi servent mes impôts \?/);
+    assert.match(r.description, /42 % social, 16 % santé, 9 % école/);
+    assert.match(r.description, /Budget État 2026 : 134,6 Md€ de déficit/);
   });
 
   it('garde « Où va mon argent » en tête du titre de l’accueil', () => {
