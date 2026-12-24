@@ -11,9 +11,12 @@
 - Marchés et prix : data/ (offre-unique.json, prix-unitaires.json, copies dans app/public/).
 Lancer : python3 data/recap/build_recap.py
 """
-import html, json, re, pathlib, urllib.request
+import html, json, re, pathlib, sys
 
 R = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(R))
+from connectors.base import http_get  # noqa: E402
+
 t = (R / 'data/simulateur/lfi2026-texte-adopte.html').read_text(encoding='utf-8', errors='ignore')
 t = re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', t)))
 i = t.index('Article 147')
@@ -64,7 +67,7 @@ out = {
 }
 # Dette de Maastricht des administrations publiques (APU) : Eurostat, trimestrielle.
 URL_DETTE = 'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10q_ggdebt?geo=FR&sector=S13&na_item=GD&unit=MIO_EUR&unit=PC_GDP&sinceTimePeriod=2025-Q1&format=JSON&lang=EN'
-ev = json.load(urllib.request.urlopen(urllib.request.Request(URL_DETTE, headers={'User-Agent': 'Mozilla/5.0'}), timeout=60))
+ev = json.loads(http_get(URL_DETTE, timeout=60, revalidate=True))
 temps = ev['dimension']['time']['category']['index']
 unites = ev['dimension']['unit']['category']['index']
 def serie(u):

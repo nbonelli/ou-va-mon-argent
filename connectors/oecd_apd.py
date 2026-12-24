@@ -37,7 +37,7 @@ def fetch(since: str | None = None) -> Report:
     files = []
     try:
         for m, label in MESURES.items():
-            raw = http_get(BASE.format(m=m, a=a, b=b), timeout=180, retries=4, backoff=3)
+            raw = http_get(BASE.format(m=m, a=a, b=b), timeout=180, retries=4, backoff=3, revalidate=True)
             p = RAW / f"dac2a_{m}.csv"
             p.write_bytes(raw)
             files.append(p)

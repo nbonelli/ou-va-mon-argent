@@ -25,13 +25,8 @@ Contrôles (le script s'arrête si l'un échoue) :
 
 Lancer : python3 data/dette/build_interets.py
 
-Pour rafraîchir les fichiers Eurostat (API sans clé) :
-  B=https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_main
-  Q="format=JSON&lang=fr&geo=FR&sinceTimePeriod=2005"
-  curl -sS "$B?$Q&sector=S13&na_item=D41PAY&unit=MIO_EUR"   -o data/dette/raw/eurostat-gov_10a_main-D41PAY-S13.json
-  curl -sS "$B?$Q&sector=S1311&na_item=D41PAY&unit=MIO_EUR" -o data/dette/raw/eurostat-gov_10a_main-D41PAY-S1311.json
-  curl -sS "$B?$Q&sector=S13&na_item=D41PAY&unit=PC_GDP"    -o data/dette/raw/eurostat-gov_10a_main-D41PAY-S13-PC_GDP.json
-  curl -sS "$B?$Q&sector=S13&na_item=TE&unit=MIO_EUR"       -o data/dette/raw/eurostat-gov_10a_main-TE-S13.json
+Au lancement, les quatre JSON Eurostat sont retéléchargés (GET conditionnel).
+Un échec arrête le script avant d'écrire le JSON de la page.
 """
 from __future__ import annotations
 
@@ -41,8 +36,19 @@ import pathlib
 import sys
 
 R = pathlib.Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(R / "data"))
+from lib.telecharger import vers_fichier  # noqa: E402
+
 RAW = R / "data/dette/raw"
 PREMIERE_ANNEE = 2005
+_EUROSTAT = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/gov_10a_main"
+_Q = "format=JSON&lang=fr&geo=FR&sinceTimePeriod=2005"
+EUROSTAT = {
+    "eurostat-gov_10a_main-D41PAY-S13.json": f"{_EUROSTAT}?{_Q}&sector=S13&na_item=D41PAY&unit=MIO_EUR",
+    "eurostat-gov_10a_main-D41PAY-S1311.json": f"{_EUROSTAT}?{_Q}&sector=S1311&na_item=D41PAY&unit=MIO_EUR",
+    "eurostat-gov_10a_main-D41PAY-S13-PC_GDP.json": f"{_EUROSTAT}?{_Q}&sector=S13&na_item=D41PAY&unit=PC_GDP",
+    "eurostat-gov_10a_main-TE-S13.json": f"{_EUROSTAT}?{_Q}&sector=S13&na_item=TE&unit=MIO_EUR",
+}
 SORTIES = (R / "app/src/data/dette-interets.json", R / "app/public/dette-interets.json")
 
 PROGRAMME_117 = "Charge de la dette"
@@ -115,7 +121,14 @@ def budget_etat() -> list[dict]:
     ]
 
 
+def telecharger_eurostat() -> None:
+    for nom, url in EUROSTAT.items():
+        if vers_fichier(url, RAW / nom, timeout=120):
+            print("changé", nom, file=sys.stderr)
+
+
 def main() -> None:
+    telecharger_eurostat()
     d41, maj = serie_eurostat("eurostat-gov_10a_main-D41PAY-S13.json")
     d41_centrale, _ = serie_eurostat("eurostat-gov_10a_main-D41PAY-S1311.json")
     pct_pib, _ = serie_eurostat("eurostat-gov_10a_main-D41PAY-S13-PC_GDP.json")

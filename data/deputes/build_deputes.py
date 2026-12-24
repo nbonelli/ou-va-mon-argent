@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Données de la page /deputes/ (app/src/data/deputes.json). Reproductible : python3 data/deputes/build_deputes.py
 
-Sources officielles (Licence Ouverte / Open Licence, Assemblée nationale), téléchargées dans data/raw/deputes/ (ignoré par git) :
+Sources officielles (Licence Ouverte / Open Licence, Assemblée nationale), relues dans data/raw/deputes/ (ignoré par git).
+Chaque lancement refait un GET conditionnel (data/deputes/sources.py) : un 304 garde la copie. Le JSON n'est écrit qu'à la fin, donc un échec laisse le fichier précédent.
+Le barème REMUNERATION (fiche n° 7) n'est pas relu en ligne.
 - AMO10  : députés actifs, mandats actifs et organes (groupe, circonscription, place dans l'hémicycle, fonctions au Bureau et en commission).
 - Scrutins : tous les scrutins publics de la XVIIe législature, avec le vote nominatif de chaque député (pour, contre, abstention, délégation).
 - Agenda : réunions (dont les 8 commissions permanentes) avec présence nominative (« présent », « excusé », « absent »).
@@ -17,22 +19,17 @@ Métriques (aucun classement, aucune note) :
 Dénominateur : scrutins postérieurs à la prise de fonction du député, hors scrutins où il figure comme non-votant
 pour cause de fonction (membre du gouvernement, président de l'Assemblée, président de séance).
 """
-import json, pathlib, sys, zipfile, urllib.request, datetime, collections
+import json, pathlib, sys, zipfile, datetime, collections
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from extra import cout_par_vote, enrichir, lire_sieges_vacants, profession  # noqa: E402
 from sorties import ecrire_sorties  # noqa: E402
+from sources import ZIPS, preparer  # noqa: E402
 
 R = pathlib.Path(__file__).resolve().parents[2]
 RAW = R / 'data/raw/deputes'
 OUT = R / 'app/src/data/deputes.json'
 PUBLIC = R / 'app/public/deputes.json'
-BASE = 'https://data.assemblee-nationale.fr/static/openData/repository/17'
-FILES = {
-    'amo10': BASE + '/amo/deputes_actifs_mandats_actifs_organes/AMO10_deputes_actifs_mandats_actifs_organes.json.zip',
-    'scrutins': BASE + '/loi/scrutins/Scrutins.json.zip',
-    'agenda': BASE + '/vp/reunions/Agenda.json.zip',
-}
 TODAY = datetime.date.today().isoformat()
 
 # Fiche de synthèse n° 7 (janvier 2026) et budget 2026 de l'Assemblée nationale.
@@ -62,12 +59,10 @@ PACIFIQUE = {'Polynésie française', 'Nouvelle-Calédonie', 'Wallis-et-Futuna'}
 
 
 def fetch(name):
-    RAW.mkdir(parents=True, exist_ok=True)
+    """Ouvre un zip déjà relu par preparer. Ne télécharge pas une seconde fois."""
     p = RAW / (name + '.zip')
     if not p.exists():
-        print('téléchargement', FILES[name], file=sys.stderr)
-        req = urllib.request.Request(FILES[name], headers={'User-Agent': 'Mozilla/5.0 (ou-va-mon-argent build)'})
-        p.write_bytes(urllib.request.urlopen(req, timeout=300).read())
+        raise SystemExit(f'{name}.zip absent ({ZIPS[name]})')
     return zipfile.ZipFile(p)
 
 
@@ -82,6 +77,7 @@ def aslist(x):
 
 
 def main():
+    rne_date = preparer(RAW)
     zam = fetch('amo10')
     organes = {d['organe']['uid']: d['organe'] for d in jsons(zam, 'json/organe/')}
     groupes = {u: o for u, o in organes.items() if o['codeType'] == 'GP' and not (o.get('viMoDe') or {}).get('dateFin')}
@@ -231,12 +227,12 @@ def main():
             dict(nom="Règlement de l'Assemblée nationale (juillet 2025), art. 42 et 159", url=URL_REGLEMENT, licence='Documents officiels'),
             dict(nom='Assemblée nationale, open data : acteurs et mandats depuis 1997 (AMO30)', url='https://data.assemblee-nationale.fr/acteurs/historique-des-deputes', licence='Licence Ouverte / Open Licence'),
             dict(nom='Assemblée nationale, questions écrites, questions au gouvernement et questions orales sans débat (XVIIe)', url='https://data.assemblee-nationale.fr/travaux-parlementaires/questions', licence='Licence Ouverte / Open Licence'),
-            dict(nom='Répertoire national des élus, snapshot du 20 novembre 2026 (maires, conseillers municipaux, départementaux, régionaux, EPCI)', url='https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1', licence='Licence Ouverte 2.0'),
+            dict(nom=f'Répertoire national des élus, snapshot du {rne_date} (maires, conseillers municipaux, départementaux, régionaux, EPCI)', url='https://www.data.gouv.fr/datasets/repertoire-national-des-elus-1', licence='Licence Ouverte 2.0'),
             dict(nom='HATVP, déclarations (fichier fusionné) et liste des mandats', url='https://www.hatvp.fr/opendata/', licence='Licence Ouverte'),
             dict(nom='Code électoral, article LO141-1', url='https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052081093', licence='Données publiques'),
             dict(nom='DGCL, indemnité de fonction des élus locaux (plafond au 1er janvier 2025)', url='https://www.collectivites-locales.gouv.fr/connaitre-les-acteurs-et-les-institutions/elus-locaux/conditions-dexercice-des-mandats-locaux/indemnite-de-fonction', licence='Documents officiels'),
         ],
-        rne='2026-11-20',
+        rne=rne_date,
         )
     donnees = dict(meta=meta, remuneration=REMUNERATION, groupes=gout, deputes=out_deps, vacants=lire_sieges_vacants(RAW / 'amo30.zip', TODAY))
     ecrire_sorties(donnees)

@@ -13,6 +13,14 @@ Mis à jour le 3 décembre 2026 (Europe/Paris). Fichier unique à lire en premie
 
 Règles : un chiffre sans source n'est pas écrit ; séparer brut et net, engagements et versements, prêts, dons et annulations ; tout lien est testé avec curl et le résultat noté ; « non vérifié » quand le montant n'a pas été relu dans le document.
 
+## Rafraîchissement (8 décembre 2026)
+
+Le dimanche, `.github/workflows/rafraichir.yml` relit les députés (Assemblée, dernier snapshot RNE, HATVP), Eurostat (intérêts et dette Maastricht), le Budget vert s'il a changé, les fichiers du simulateur s'ils ont changé, et les canaux d'aide OCDE. Elle ouvre une pull request `donnees/AAAA-MM-JJ`. Le site public change quand cette pull request est fusionnée.
+
+DET2 (détenteurs de la dette) attend un export Webstat : aucune clé n'est utilisée, `dette.json` n'est pas retéléchargé.
+
+Le Jaune européen, les barèmes d'impôt, les prix unitaires et les marchés (`offre-unique.json`) ne sont pas réécrits. L'action compare seulement l'empreinte du PDF du Jaune et note la date du dernier fichier DECP.
+
 ## Ce qui a été examiné
 
 103 sources, 15 postes. Fiabilité : vérifié = lien testé et chiffre relu ; partiel = lien testé, chiffre ou périmètre à confirmer ; non vérifié = lien bloqué ou chiffre repris d'une recherche web.
@@ -139,7 +147,7 @@ Règles : un chiffre sans source n'est pas écrit ; séparer brut et net, engage
 
 ## Page Députés (6 décembre 2026)
 
-Prototype sur la branche `deputes`, pas encore sur `main`. Script reproductible : `data/deputes/build_deputes.py` (écrit `app/src/data/deputes.json` et `app/public/deputes.json`). Les dumps bruts restent dans `data/raw/deputes/` (ignoré par git).
+Script reproductible : `data/deputes/build_deputes.py` (écrit `app/src/data/deputes.json`, `app/public/deputes.json` et `app/public/deputes-declarations.json`). Chaque lancement relit les dumps avec un GET conditionnel. Les dumps bruts restent dans `data/raw/deputes/` (ignoré par git). Le barème de la fiche n° 7 reste recopié dans le script.
 
 | Source | Accès | Test (6 déc. 2026) | Fiabilité |
 |---|---|---|---|

@@ -16,7 +16,6 @@ from datetime import date
 from pathlib import Path
 
 UNPUB = "[Données non publiées]"
-RNE_DATE = "2026-11-20"
 
 
 def cle_nom(prenom: str, nom: str) -> str:

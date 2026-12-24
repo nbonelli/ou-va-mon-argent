@@ -4,6 +4,8 @@
 
 Le code et les scripts sont publics : [dépôt GitHub](https://github.com/BonelliNathan/ou-va-mon-argent). Les fichiers sont téléchargeables sur la page [Données](/donnees/).
 
+L’écran montre le dernier instantané fusionné dans le dépôt, pas un chiffre calculé dans le navigateur au moment de la visite.
+
 ## Aide à l’étranger (aide publique au développement)
 
 Le ticket suit une question : **qu’est-ce que les Français paient, directement ou indirectement ?** Un montant qui vient d’autres pays n’est pas compté. Il a quatre blocs, qui ne se mélangent pas.

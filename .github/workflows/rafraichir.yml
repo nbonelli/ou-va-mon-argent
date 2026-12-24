@@ -1,0 +1,176 @@
+# Relit les sources qui ont déjà un script, le dimanche et à la main.
+# Ouvre une pull request. Ne pousse pas sur main : la fusion publie via pages.yml.
+# Pas de on.push : le commit de cette branche ne doit pas relancer ce workflow.
+name: Rafraîchir les sources
+
+on:
+  schedule:
+    - cron: "0 6 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: rafraichir
+  cancel-in-progress: false
+
+jobs:
+  instantane:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@v4
+        with:
+          path: data/raw
+          key: raw-${{ github.run_id }}
+          restore-keys: |
+            raw-
+      - name: openpyxl (tableau Insee du simulateur)
+        run: python3 -m pip install openpyxl
+      - name: Tests des invariants
+        run: python3 -m unittest data/lib/test_invariants.py data/deputes/test_sources.py
+
+      - name: Députés
+        id: deputes
+        continue-on-error: true
+        run: python3 data/deputes/build_deputes.py
+      - name: Annuler les JSON députés si échec
+        if: steps.deputes.outcome == 'failure'
+        run: git checkout -- app/src/data/deputes.json app/public/deputes.json app/public/deputes-declarations.json
+
+      - name: Intérêts de la dette
+        id: interets
+        continue-on-error: true
+        run: python3 data/dette/build_interets.py
+      - name: Annuler les intérêts si échec
+        if: steps.interets.outcome == 'failure'
+        run: >
+          git checkout --
+          app/src/data/dette-interets.json
+          app/public/dette-interets.json
+          data/dette/raw/eurostat-gov_10a_main-D41PAY-S13.json
+          data/dette/raw/eurostat-gov_10a_main-D41PAY-S1311.json
+          data/dette/raw/eurostat-gov_10a_main-D41PAY-S13-PC_GDP.json
+          data/dette/raw/eurostat-gov_10a_main-TE-S13.json
+
+      - name: Niches
+        id: niches
+        continue-on-error: true
+        run: python3 data/niches/build_niches.py --rafraichir
+      - name: Annuler les niches si échec
+        if: steps.niches.outcome == 'failure'
+        run: git checkout -- app/src/data/niches.json data/fiscal/budget_vert_plf2026.csv
+
+      - name: Simulateur
+        id: simulateur
+        continue-on-error: true
+        run: python3 tools/build_simulateur.py --rafraichir
+      - name: Annuler le simulateur si échec
+        if: steps.simulateur.outcome == 'failure'
+        run: >
+          git checkout --
+          app/public/simulateur.json
+          data/simulateur/lfi2026-texte-adopte.html
+          data/simulateur/insee-population-1er-janvier.html
+          data/simulateur/bce-usd-eur-annuel.csv
+          data/simulateur/plrg2025-annexe1-etat-cp.csv
+          data/simulateur/T_3307_fr.xlsx
+
+      - name: Canaux d'aide OCDE
+        id: aide
+        continue-on-error: true
+        run: |
+          python3 -m connectors oecd_apd
+          python3 tools/export_aide_canaux.py --rafraichir
+      - name: Annuler les canaux si échec
+        if: steps.aide.outcome == 'failure'
+        run: >
+          git checkout --
+          data/aide-app.json
+          app/public/aide-app.json
+          data/raw/dac1_5y.csv
+          data/raw/dac2a_106.csv
+          data/raw/dac2a_201.csv
+          data/raw/dac2a_204.csv
+          data/raw/dac2a_205.csv
+          data/raw/dac2a_206.csv
+          data/raw/dac2a_216.csv
+          data/raw/dac2a_240.csv
+
+      - name: Ticket de la France
+        id: recap
+        continue-on-error: true
+        run: python3 data/recap/build_recap.py
+      - name: Annuler le ticket si échec
+        if: steps.recap.outcome == 'failure'
+        run: git checkout -- app/src/data/recap.json
+
+      - name: Constats (Jaune, DECP, ce qui reste manuel)
+        continue-on-error: true
+        run: python3 data/rafraichir_constats.py > /tmp/constats.md
+
+      - name: Pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          DATE=$(date -u +%F)
+          BRANCH="donnees/${DATE}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- \
+            app/src/data/deputes.json \
+            app/public/deputes.json \
+            app/public/deputes-declarations.json \
+            app/src/data/niches.json \
+            app/src/data/recap.json \
+            app/src/data/dette-interets.json \
+            app/public/dette-interets.json \
+            data/dette/raw/eurostat-gov_10a_main-D41PAY-S13.json \
+            data/dette/raw/eurostat-gov_10a_main-D41PAY-S1311.json \
+            data/dette/raw/eurostat-gov_10a_main-D41PAY-S13-PC_GDP.json \
+            data/dette/raw/eurostat-gov_10a_main-TE-S13.json \
+            data/fiscal/budget_vert_plf2026.csv \
+            app/public/simulateur.json \
+            data/simulateur/lfi2026-texte-adopte.html \
+            data/simulateur/insee-population-1er-janvier.html \
+            data/simulateur/bce-usd-eur-annuel.csv \
+            data/simulateur/plrg2025-annexe1-etat-cp.csv \
+            data/simulateur/T_3307_fr.xlsx \
+            data/aide-app.json \
+            app/public/aide-app.json \
+            data/raw/dac1_5y.csv \
+            data/raw/dac2a_106.csv \
+            data/raw/dac2a_201.csv \
+            data/raw/dac2a_204.csv \
+            data/raw/dac2a_205.csv \
+            data/raw/dac2a_206.csv \
+            data/raw/dac2a_216.csv \
+            data/raw/dac2a_240.csv
+          if git diff --cached --quiet; then
+            echo "Aucun fichier suivi n'a changé."
+            exit 0
+          fi
+          git checkout -B "$BRANCH"
+          git commit -m "Données : instantané du ${DATE}"
+          git restore .
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then
+            git fetch origin "$BRANCH"
+            git rebase "origin/$BRANCH"
+          fi
+          git push -u origin "$BRANCH"
+          if [ ! -s /tmp/constats.md ]; then
+            echo "Instantané du ${DATE}." > /tmp/constats.md
+          fi
+          if gh pr view "$BRANCH" --json url -q .url > /tmp/pr-url 2>/dev/null; then
+            gh pr edit "$BRANCH" --body-file /tmp/constats.md
+            cat /tmp/pr-url
+          else
+            gh pr create --base main --head "$BRANCH" --title "Données : instantané du ${DATE}" --body-file /tmp/constats.md
+          fi

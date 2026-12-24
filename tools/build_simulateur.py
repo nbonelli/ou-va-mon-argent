@@ -13,6 +13,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RAW = ROOT / 'data' / 'simulateur'
 OUT = ROOT / 'app' / 'public' / 'simulateur.json'
+# Date du dernier extrait déjà dans le JSON. --rafraichir ne la bouge que si un fichier source change.
+EXTRAIT = '2026-12-04'
+FICHIERS = {
+    'lfi2026-texte-adopte.html': 'https://www.assemblee-nationale.fr/dyn/opendata/PRJLANR5L17BTA0227.html',
+    'insee-population-1er-janvier.html': 'https://www.insee.fr/fr/statistiques/5225246',
+    'bce-usd-eur-annuel.csv': 'https://data-api.ecb.europa.eu/service/data/EXR/A.USD.EUR.SP00.A?format=csvdata&startPeriod=2020',
+    'plrg2025-annexe1-etat-cp.csv': 'https://data.economie.gouv.fr/api/v2/catalog/datasets/projet-de-loi-relatif-aux-resultats-de-la-gestion-et-portant-approbation-des-comptes-de-lannee-plrg-2025/attachments/annexe1_etat_cp_2025csv',
+    'T_3307_fr.xlsx': 'https://www.insee.fr/fr/statistiques/fichier/8988847/T_3307_fr.xlsx',
+}
 
 
 class Rows(HTMLParser):
@@ -133,7 +142,7 @@ def main():
 
     data = {
         'meta': {
-            'extrait_le': '2026-12-04',
+            'extrait_le': EXTRAIT,
             'note': 'Généré par tools/build_simulateur.py à partir de data/simulateur/. Aucun chiffre saisi à la main.',
         },
         'budget': {
@@ -180,5 +189,26 @@ def main():
     print('écrit', OUT, file=sys.stderr)
 
 
-if __name__ == '__main__':
+def rafraichir():
+    """Retélécharge les cinq fichiers. Ne réécrit simulateur.json que si l'un a changé."""
+    global EXTRAIT
+    import datetime
+    sys.path.insert(0, str(ROOT / 'data'))
+    from lib.telecharger import vers_fichier
+    change = False
+    for nom, url in FICHIERS.items():
+        if vers_fichier(url, RAW / nom, timeout=180):
+            print('changé', nom, file=sys.stderr)
+            change = True
+    if not change:
+        print('simulateur : sources inchangées, JSON conservé', file=sys.stderr)
+        return
+    EXTRAIT = datetime.date.today().isoformat()
     main()
+
+
+if __name__ == '__main__':
+    if '--rafraichir' in sys.argv:
+        rafraichir()
+    else:
+        main()
